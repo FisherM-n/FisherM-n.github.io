@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Best Year Ever</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap');
+        body { 
+            font-family: 'Inter', sans-serif; 
+            -webkit-tap-highlight-color: transparent;
+        }
+        .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+        .active-scale:active { transform: scale(0.98); }
+        input, select, textarea { font-size: 16px !important; }
+        
+        /* Custom scrollbar for the long habit grid */
+        .habit-grid::-webkit-scrollbar { height: 4px; }
+        .habit-grid::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+
+        .day-box {
+            width: 24px;
+            height: 24px;
+            flex-shrink: 0;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+            transition: all 0.2s;
+        }
+        .day-box.checked {
+            background-color: #10b981;
+            border-color: #10b981;
+            box-shadow: 0 0 8px rgba(16, 185, 129, 0.3);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 overflow-x-hidden">
+
+    <!-- App Header -->
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-40 px-6 h-16 flex items-center justify-between shadow-sm">
+        <div class="flex items-center gap-2" onclick="goHome()">
+            <div class="bg-blue-600 text-white p-1.5 rounded-lg shadow-lg">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>
+            </div>
+            <span class="font-black tracking-tighter text-slate-800 text-lg uppercase">Best Year</span>
+        </div>
+        <button onclick="openModal()" class="bg-blue-600 active-scale text-white p-2 rounded-xl">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+        </button>
+    </nav>
+
+    <!-- Main Content -->
+    <main id="app-container" class="max-w-2xl mx-auto p-4 min-h-screen">
+        <!-- Injected via JS -->
+    </main>
+
+    <!-- Action Bar -->
+    <div id="detail-actions" class="hidden fixed bottom-0 left-0 right-0 bg-white border-t p-4 flex gap-3 safe-bottom shadow-2xl z-40">
+        <button onclick="editCurrent()" class="flex-1 bg-slate-100 text-slate-700 py-4 rounded-2xl font-bold active-scale">Edit Goal</button>
+        <button onclick="deleteCurrent()" class="flex-1 bg-red-50 text-red-600 py-4 rounded-2xl font-bold active-scale">Delete</button>
+    </div>
+
+    <!-- Modal -->
+    <div id="modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+        <div class="bg-white w-full max-w-lg rounded-t-[2rem] sm:rounded-[2rem] p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h2 id="modal-title" class="text-xl font-black uppercase tracking-tight">Set Target</h2>
+                <button onclick="closeModal()" class="text-slate-300"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+            </div>
+            <form id="goal-form" onsubmit="handleSave(event)" class="space-y-4">
+                <input type="hidden" id="goal-id">
+                <input id="f-title" required placeholder="Goal Title" class="w-full p-4 bg-slate-50 border border-slate-100 rounded-2xl outline-none font-bold">
+                
+                <div class="flex gap-2">
+                    <select id="f-type" onchange="toggleFormFields()" class="flex-1 p-4 bg-slate-50 border border-slate-100 rounded-2xl font-bold text-sm">
+                        <option value="achievement">Achievement</option>
+                        <option value="habit">Habit (Full Year)</option>
+                    </select>
+                    <select id="f-domain" class="flex-1 p-4 bg-slate-50 border border-slate-100 rounded-2xl font-bold text-sm">
+                        <option>Physical</option><option>Vocational</option><option>Financial</option>
+                        <option>Marital</option><option>Parental</option><option>Social</option>
+                        <option>Spiritual</option><option>Intellectual</option><option>Emotional</option>
+                    </select>
+                </div>
+
+                <div id="achievement-only" class="space-y-2">
+                    <span class="text-[10px] font-black text-slate-400 uppercase ml-2">Progress %</span>
+                    <input id="f-progress" type="number" min="0" max="100" class="w-full p-4 bg-slate-50 border border-slate-100 rounded-2xl font-bold">
+                </div>
+
+                <input id="f-next" placeholder="The Next Physical Step" class="w-full p-4 bg-slate-50 border border-slate-100 rounded-2xl outline-none font-bold text-sm">
+                <textarea id="f-why" placeholder="Motivations" rows="2" class="w-full p-4 bg-slate-50 border border-slate-100 rounded-2xl outline-none text-sm font-semibold"></textarea>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <input id="f-s" placeholder="Specific" class="p-3 bg-slate-50 rounded-xl text-xs">
+                    <input id="f-m" placeholder="Measurable" class="p-3 bg-slate-50 rounded-xl text-xs">
+                    <input id="f-a" placeholder="Actionable" class="p-3 bg-slate-50 rounded-xl text-xs">
+                    <input id="f-r" placeholder="Risky" class="p-3 bg-slate-50 rounded-xl text-xs">
+                    <input id="f-t" placeholder="Time-keyed" class="p-3 bg-slate-50 rounded-xl text-xs">
+                    <input id="f-e" placeholder="Exciting" class="p-3 bg-slate-50 rounded-xl text-xs">
+                </div>
+
+                <button type="submit" class="w-full py-4 bg-blue-600 text-white rounded-2xl font-black uppercase tracking-widest active-scale shadow-lg">Save Changes</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let goals = JSON.parse(localStorage.getItem('bye_v3_data')) || [];
+        let currentView = 'dash';
+        let selectedId = null;
+
+        const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+        function render() {
+            const container = document.getElementById('app-container');
+            const detailActions = document.getElementById('detail-actions');
+            
+            if (currentView === 'dash') {
+                detailActions.classList.add('hidden');
+                container.innerHTML = `
+                    <h2 class="text-2xl font-black mb-6 text-slate-900 px-2">Your Year</h2>
+                    <div class="grid gap-4">
+                        ${goals.map(g => `
+                            <div onclick="goDetail('${g.id}')" class="bg-white p-5 rounded-[2rem] border border-slate-100 shadow-sm active-scale">
+                                <div class="flex justify-between items-center mb-2">
+                                    <span class="text-[10px] font-black text-slate-400 uppercase">${g.domain}</span>
+                                    <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded ${g.type === 'habit' ? 'bg-emerald-50 text-emerald-600' : 'bg-blue-50 text-blue-600'}">${g.type}</span>
+                                </div>
+                                <h3 class="text-lg font-bold text-slate-800 leading-tight mb-3">${g.title}</h3>
+                                ${g.type === 'achievement' ? `
+                                    <div class="w-full bg-slate-50 h-1.5 rounded-full overflow-hidden">
+                                        <div class="bg-blue-500 h-full" style="width: ${g.progress}%"></div>
+                                    </div>
+                                ` : `
+                                    <div class="flex items-center gap-1 text-emerald-600 text-xs font-bold">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+                                        Yearly Progress: ${Math.round((g.history.filter(d => d).length / 365) * 100)}%
+                                    </div>
+                                `}
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            } else {
+                const g = goals.find(x => x.id === selectedId);
+                detailActions.classList.remove('hidden');
+                
+                // Grouping habit history into 4s within Month rows
+                let habitHTML = '';
+                if (g.type === 'habit') {
+                    habitHTML = `<div class="space-y-6 mt-4">`;
+                    let dayCounter = 0;
+                    MONTHS.forEach((month, mIdx) => {
+                        const daysInMonth = new Date(2024, mIdx + 1, 0).getDate();
+                        habitHTML += `
+                            <div>
+                                <h5 class="text-[10px] font-black text-slate-400 uppercase mb-2 ml-1">${month}</h5>
+                                <div class="flex flex-wrap gap-2">
+                        `;
+                        
+                        for(let d=0; d < daysInMonth; d++) {
+                            const isGroupStart = d % 4 === 0 && d !== 0;
+                            const currentDay = dayCounter;
+                            const isChecked = g.history[currentDay];
+                            
+                            habitHTML += `
+                                ${isGroupStart ? '<div class="w-1 border-l border-slate-200 mx-0.5 h-6"></div>' : ''}
+                                <div onclick="toggleDay('${g.id}', ${currentDay})" class="day-box ${isChecked ? 'checked' : ''}"></div>
+                            `;
+                            dayCounter++;
+                        }
+                        habitHTML += `</div></div>`;
+                    });
+                    habitHTML += `</div>`;
+                }
+
+                container.innerHTML = `
+                    <button onclick="goHome()" class="mb-4 text-slate-400 font-black text-xs uppercase flex items-center gap-1"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg> Back</button>
+                    <div class="pb-32">
+                        <h1 class="text-3xl font-black text-slate-900 leading-tight">${g.title}</h1>
+                        <p class="text-[10px] font-black text-blue-600 uppercase tracking-widest mt-1">${g.domain} Domain</p>
+
+                        ${g.type === 'achievement' ? `
+                            <div class="bg-slate-900 rounded-3xl p-6 text-white mt-6">
+                                <span class="text-[10px] font-black uppercase text-white/30">Completion</span>
+                                <div class="text-4xl font-black mt-1 mb-3">${g.progress}%</div>
+                                <div class="w-full bg-white/10 h-2 rounded-full overflow-hidden">
+                                    <div class="bg-blue-400 h-full" style="width: ${g.progress}%"></div>
+                                </div>
+                            </div>
+                        ` : `
+                            <div class="mt-6 bg-white border border-slate-100 p-4 rounded-3xl">
+                                <div class="flex justify-between items-center mb-4 px-1">
+                                    <h4 class="text-xs font-black uppercase text-slate-400 tracking-widest">365 Day Tracker (Grouped in 4s)</h4>
+                                    <span class="bg-emerald-50 text-emerald-600 text-[10px] font-black px-2 py-0.5 rounded">${g.history.filter(d => d).length} Done</span>
+                                </div>
+                                <div class="overflow-x-auto pb-2">${habitHTML}</div>
+                            </div>
+                        `}
+
+                        <div class="mt-6 space-y-4">
+                            <div class="bg-indigo-50 p-6 rounded-3xl border border-indigo-100">
+                                <h4 class="text-[10px] font-black text-indigo-400 uppercase mb-2">The Big Why</h4>
+                                <p class="text-indigo-900 font-bold italic leading-relaxed text-sm">"${g.motivations || 'No motivation added yet.'}"</p>
+                            </div>
+                            <div class="bg-white border border-slate-100 p-6 rounded-3xl">
+                                <h4 class="text-[10px] font-black text-slate-400 uppercase mb-4 tracking-widest">S.M.A.R.T.E.R Details</h4>
+                                <div class="grid grid-cols-2 gap-4">
+                                    ${['Specific','Measurable','Actionable','Risky','Time-keyed','Exciting'].map(key => `
+                                        <div>
+                                            <p class="text-[9px] font-black text-slate-300 uppercase">${key}</p>
+                                            <p class="font-bold text-slate-700 text-xs">${g.smarter[key.toLowerCase()] || '—'}</p>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function goHome() { currentView = 'dash'; selectedId = null; render(); }
+        function goDetail(id) { currentView = 'detail'; selectedId = id; render(); }
+
+        function openModal() {
+            document.getElementById('modal').classList.remove('hidden');
+            document.getElementById('goal-id').value = '';
+            document.getElementById('goal-form').reset();
+            document.getElementById('modal-title').innerText = "Design Target";
+            toggleFormFields();
+        }
+
+        function closeModal() { document.getElementById('modal').classList.add('hidden'); }
+
+        function toggleFormFields() {
+            const type = document.getElementById('f-type').value;
+            document.getElementById('achievement-only').style.display = type === 'achievement' ? 'block' : 'none';
+        }
+
+        function handleSave(e) {
+            e.preventDefault();
+            const id = document.getElementById('goal-id').value || Date.now().toString();
+            const type = document.getElementById('f-type').value;
+            
+            const goalData = {
+                id,
+                title: document.getElementById('f-title').value,
+                type: type,
+                domain: document.getElementById('f-domain').value,
+                nextStep: document.getElementById('f-next').value,
+                progress: document.getElementById('f-progress').value || 0,
+                motivations: document.getElementById('f-why').value,
+                // Ensure 365 days of history for habits
+                history: goals.find(x => x.id === id)?.history || Array(366).fill(false),
+                smarter: {
+                    specific: document.getElementById('f-s').value,
+                    measurable: document.getElementById('f-m').value,
+                    actionable: document.getElementById('f-a').value,
+                    risky: document.getElementById('f-r').value,
+                    timekeyed: document.getElementById('f-t').value,
+                    exciting: document.getElementById('f-e').value
+                }
+            };
+
+            const existingIdx = goals.findIndex(x => x.id === id);
+            if (existingIdx > -1) goals[existingIdx] = goalData;
+            else goals.push(goalData);
+
+            localStorage.setItem('bye_v3_data', JSON.stringify(goals));
+            closeModal();
+            render();
+        }
+
+        function toggleDay(id, dayIdx) {
+            const g = goals.find(x => x.id === id);
+            g.history[dayIdx] = !g.history[dayIdx];
+            localStorage.setItem('bye_v3_data', JSON.stringify(goals));
+            render();
+        }
+
+        function editCurrent() {
+            const g = goals.find(x => x.id === selectedId);
+            openModal();
+            document.getElementById('modal-title').innerText = "Refine Target";
+            document.getElementById('goal-id').value = g.id;
+            document.getElementById('f-title').value = g.title;
+            document.getElementById('f-type').value = g.type;
+            document.getElementById('f-domain').value = g.domain;
+            document.getElementById('f-next').value = g.nextStep;
+            document.getElementById('f-progress').value = g.progress;
+            document.getElementById('f-why').value = g.motivations;
+            document.getElementById('f-s').value = g.smarter.specific;
+            document.getElementById('f-m').value = g.smarter.measurable;
+            document.getElementById('f-a').value = g.smarter.actionable;
+            document.getElementById('f-r').value = g.smarter.risky;
+            document.getElementById('f-t').value = g.smarter.timekeyed;
+            document.getElementById('f-e').value = g.smarter.exciting;
+            toggleFormFields();
+        }
+
+        function deleteCurrent() {
+            if (confirm('Permanently delete this goal?')) {
+                goals = goals.filter(x => x.id !== selectedId);
+                localStorage.setItem('bye_v3_data', JSON.stringify(goals));
+                goHome();
+            }
+        }
+
+        render();
+    </script>
+</body>
+</html>
